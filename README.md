@@ -89,7 +89,7 @@ After running the installation script on a new machine, there are several manual
    codex
    gemini
    ```
-   On a work machine, also create `~/.claude/settings.local.json` with that machine's provider settings (e.g. Bedrock, AWS profile, model allowlist). See [Claude Code](#claude-code).
+   Optionally create `~/.claude/settings.local.json` on any machine for settings that should differ from the shared defaults (e.g. a provider like Bedrock, an AWS profile, a model allowlist). It's merged over `claude/settings.json` every time you run `claude`. See [Claude Code](#claude-code).
 
 ## Usage
 
