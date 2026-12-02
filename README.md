@@ -229,6 +229,7 @@ How the merge works:
 - The result is a normal user-level settings file, so project `.claude/settings.json` and `.claude/settings.local.json` still take precedence over it.
 - Changes Claude writes to `~/.claude/settings.json` (e.g. via `/permissions`) are backed up to `~/.claude/backups/` with a warning, then overwritten. Move them into the base or local file to keep them.
 - `model` and `effortLevel` are the exception: `/model` and `/effort` rewrite them on every switch, so they're kept as-is. The real defaults are pinned with `env.ANTHROPIC_MODEL` and `env.CLAUDE_CODE_EFFORT_LEVEL` in the base file, which take precedence over the saved fields on every launch.
+- `enabledPlugins` and `extraKnownMarketplaces` are also kept: `claude plugin enable`/`disable` and `claude plugin marketplace add` write them, so existing entries survive regeneration and the base/local files only seed entries that aren't there yet. Plugins and marketplaces added from the CLI stay on that machine. To share one, add it to `claude/settings.json`. Claude Code fetches declared marketplaces and enabled plugins in the background on first launch, so a new machine only needs the base file and one restart or `/reload-plugins`.
 
 Running `dotfiles` creates the symlinks and generates the settings file. To regenerate without launching Claude, run `claude-settings`.
 

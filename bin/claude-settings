@@ -12,6 +12,8 @@ sha_file="$HOME/.claude/.settings.generated.sha"
 backups="$HOME/.claude/backups"
 # Claude rewrites these on /model and /effort; env vars in the base pin the real defaults.
 managed='["model","effortLevel"]'
+# `claude plugin enable/disable` and `marketplace add` write these; keep existing entries, seed the rest from base/local.
+state='["enabledPlugins","extraKnownMarketplaces"]'
 
 warn() { print -u2 "claude-settings: $*"; }
 
@@ -20,7 +22,7 @@ jq=/opt/homebrew/bin/jq
 [[ -f "$base" ]] || { warn "missing $base, skipping"; exit 0; }
 
 normalized_sha() {
-  "$jq" -S --argjson m "$managed" 'reduce $m[] as $k (.; del(.[$k]))' "$1" | /usr/bin/shasum -a 256 | cut -d' ' -f1
+  "$jq" -S --argjson m "$managed" --argjson s "$state" 'reduce ($m + $s)[] as $k (.; del(.[$k]))' "$1" | /usr/bin/shasum -a 256 | cut -d' ' -f1
 }
 
 current_json=/dev/null
@@ -35,7 +37,8 @@ if ! "$jq" -n \
   --slurpfile b "$base" \
   --slurpfile l "$local_json" \
   --slurpfile c "$current_json" \
-  --argjson managed "$managed" '
+  --argjson managed "$managed" \
+  --argjson state "$state" '
   def m(a; b):
     if (a|type) == "object" and (b|type) == "object" then
       reduce (b|keys_unsorted[]) as $k (a; .[$k] = m(a[$k]; b[$k]))
@@ -46,6 +49,8 @@ if ! "$jq" -n \
   ($c[0] // {}) as $cur
   | reduce $managed[] as $k (m($b[0]; $l[0] // {});
       if ($cur | has($k)) then .[$k] = $cur[$k] else . end)
+  | reduce $state[] as $k (.;
+      if ($cur | has($k)) then .[$k] as $seed | .[$k] = m($seed; $cur[$k]) else . end)
 ' > "$tmp" 2>/dev/null; then
   warn "invalid JSON in $base or $local_file, keeping existing settings"
   exit 0
