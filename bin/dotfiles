@@ -57,6 +57,8 @@ mirrorfiles() {
   link "dotfiles/gitignore"       ".gitignore"
   link "dotfiles/ripgreprc"       ".ripgreprc"
 
+  link_claude_config
+
   e_success "Dotfiles update complete!"
 }
 

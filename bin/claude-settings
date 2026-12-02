@@ -1,0 +1,78 @@
+#!/usr/bin/env zsh
+# Builds ~/.claude/settings.json from $DOTFILES/claude/settings.json + ~/.claude/settings.local.json.
+# Never fails hard: on any problem it warns and leaves the existing file in place.
+
+quiet=false
+[[ "$1" == "--quiet" ]] && quiet=true
+
+base="${0:A:h:h}/claude/settings.json"
+local_file="$HOME/.claude/settings.local.json"
+target="$HOME/.claude/settings.json"
+sha_file="$HOME/.claude/.settings.generated.sha"
+backups="$HOME/.claude/backups"
+# Claude rewrites these on /model and /effort; env vars in the base pin the real defaults.
+managed='["model","effortLevel"]'
+
+warn() { print -u2 "claude-settings: $*"; }
+
+jq=/opt/homebrew/bin/jq
+[[ -x "$jq" ]] || jq=$(command -v jq) || { warn "jq not found, skipping"; exit 0; }
+[[ -f "$base" ]] || { warn "missing $base, skipping"; exit 0; }
+
+normalized_sha() {
+  "$jq" -S --argjson m "$managed" 'reduce $m[] as $k (.; del(.[$k]))' "$1" | /usr/bin/shasum -a 256 | cut -d' ' -f1
+}
+
+current_json=/dev/null
+[[ -s "$target" ]] && current_json="$target"
+local_json=/dev/null
+[[ -s "$local_file" ]] && local_json="$local_file"
+
+tmp=$(mktemp "$HOME/.claude/.settings.json.XXXXXX") || exit 0
+trap 'rm -f "$tmp"' EXIT
+
+if ! "$jq" -n \
+  --slurpfile b "$base" \
+  --slurpfile l "$local_json" \
+  --slurpfile c "$current_json" \
+  --argjson managed "$managed" '
+  def m(a; b):
+    if (a|type) == "object" and (b|type) == "object" then
+      reduce (b|keys_unsorted[]) as $k (a; .[$k] = m(a[$k]; b[$k]))
+    elif (a|type) == "array" and (b|type) == "array" then
+      reduce (a + b)[] as $x ([]; if any(.[]; . == $x) then . else . + [$x] end)
+    elif b == null then a
+    else b end;
+  ($c[0] // {}) as $cur
+  | reduce $managed[] as $k (m($b[0]; $l[0] // {});
+      if ($cur | has($k)) then .[$k] = $cur[$k] else . end)
+' > "$tmp" 2>/dev/null; then
+  warn "invalid JSON in $base or $local_file, keeping existing settings"
+  exit 0
+fi
+
+new_sha=$(normalized_sha "$tmp")
+
+if [[ -f "$target" ]] && cmp -s "$tmp" "$target"; then
+  print "$new_sha" > "$sha_file"
+  exit 0
+fi
+
+if [[ -f "$target" ]]; then
+  current_sha=$(normalized_sha "$target" 2>/dev/null)
+  backup="$backups/settings.json.$(date +%Y%m%d-%H%M%S)"
+  if [[ ! -f "$sha_file" ]]; then
+    if [[ "$current_sha" != "$new_sha" ]]; then
+      mkdir -p "$backups" && cp "$target" "$backup"
+      warn "first run: saved previous settings to $backup"
+    fi
+  elif [[ "$current_sha" != "$(<"$sha_file")" ]]; then
+    mkdir -p "$backups" && cp "$target" "$backup"
+    warn "~/.claude/settings.json was edited outside dotfiles; saved to $backup"
+    warn "move those changes into $base or $local_file"
+  fi
+fi
+
+mv "$tmp" "$target"
+print "$new_sha" > "$sha_file"
+$quiet || print "claude-settings: wrote $target"

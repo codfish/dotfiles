@@ -9,3 +9,4 @@ cheat/cheatsheets/community
 # Sharing configs ($XDG_CONFIG_HOME)
 .config/*
 !.config/ghostty
+!.config/ponytail/config.json

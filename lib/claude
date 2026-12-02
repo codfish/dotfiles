@@ -1,5 +1,23 @@
 #!/usr/bin/env zsh
 
+# Symlinks shared Claude config into ~/.claude and regenerates settings.json.
+link_claude_config() {
+  local src dest
+  local backups="$HOME/.claude/backups"
+
+  mkdir -p "$HOME/.claude/bin" "$backups"
+
+  for src in "$DOTFILES/claude/CLAUDE.md" "$DOTFILES"/claude/bin/*; do
+    dest="$HOME/.claude/${src#$DOTFILES/claude/}"
+    if [[ -e "$dest" && ! -L "$dest" ]]; then
+      mv "$dest" "$backups/${dest:t}.$(date +%Y%m%d-%H%M%S)"
+    fi
+    ln -fs "$src" "$dest"
+  done
+
+  "$DOTFILES/bin/claude-settings"
+}
+
 install_claude_cli() {
   if type 'claude' &> /dev/null; then
     e_success "Claude CLI already installed."

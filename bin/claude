@@ -1,0 +1,11 @@
+#!/usr/bin/env zsh
+# Regenerates merged user settings, then runs the real Claude CLI.
+
+"${0:A:h}/claude-settings" --quiet
+
+# VS Code's claudeCode.claudeProcessWrapper passes its bundled binary as $1.
+if [[ -x "$1" && "${1:t}" == claude ]]; then
+  exec "$@"
+fi
+
+exec "$HOME/.local/bin/claude" "$@"

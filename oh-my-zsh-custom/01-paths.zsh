@@ -25,6 +25,9 @@ declare -a dirs_to_prepend=(
 
   # ios
   "$HOME/.fastlane/bin"
+
+  # Last so it ends up first: personal bin scripts win
+  "$HOME/.dotfiles/bin"
 )
 
 # Prepend directories to PATH
@@ -40,7 +43,6 @@ done
 declare -a dirs_to_append=(
   "/usr/bin"
   "$HOME/bin"
-  "$HOME/.dotfiles/bin"
   "$(brew --prefix)/opt/coreutils/libexec/gnubin" # Add brew-installed GNU core utilities bin
   "$HOME/.composer/vendor/bin"
   "/Applications/Docker.app/Contents/Resources/bin"
