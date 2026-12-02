@@ -16,6 +16,7 @@ below can be opted-out of.
   - [`.gitconfig`](dotfiles/gitconfig)
   - [`.gitignore`](dotfiles/gitignore)
   - [`.zshrc`](dotfiles/zshrc)
+- Manages [Claude Code](#claude-code) config: shared settings, `CLAUDE.md` and hooks from [`claude/`](claude), plus a [`claude`](bin/claude) wrapper used by both the terminal and VS Code
 - Installs Homebrew, fnm & latest version of node, composer & latest version of php
 - Installs selection of brew formulae & node packages
 - Runs `brew update`, `brew upgrade` and `brew cleanup`
@@ -74,6 +75,10 @@ After running the installation script on a new machine, there are several manual
    - Update settings sync to point to Dropbox
 1. **Setup Code Editors**
    - Sign into VS Code and enable Settings Sync
+   - Point the Claude Code extension at the wrapper. Settings Sync won't carry this over because it's a machine-scoped setting, so add it to VS Code's user `settings.json` on every machine:
+     ```json
+     "claudeCode.claudeProcessWrapper": "/Users/<you>/.dotfiles/bin/claude"
+     ```
    - In Cursor, import settings & extensions from VS Code
 1. **Todoist**
    - Sign into Todoist
@@ -84,6 +89,7 @@ After running the installation script on a new machine, there are several manual
    codex
    gemini
    ```
+   On a work machine, also create `~/.claude/settings.local.json` with that machine's provider settings (e.g. Bedrock, AWS profile, model allowlist). See [Claude Code](#claude-code).
 
 ## Usage
 
@@ -95,7 +101,7 @@ dotfiles
 
 You should run the update when:
 
-- You make a change to `~/.dotfiles/git/gitconfig` (the only file that is
+- You make a change to `~/.dotfiles/dotfiles/gitconfig` (the only file that is
   copied rather than symlinked).
 - You want to pull changes from the remote repository.
 - You want to update Homebrew formulae and Node packages.
@@ -202,6 +208,30 @@ They can also be applied independently by running the following command:
 macosdefaults
 ```
 
+## Claude Code
+
+Shared Claude Code config lives in [`claude/`](claude) and is layered with untracked, per-machine files:
+
+| File | Tracked | How it's used |
+| :- | :- | :- |
+| [`claude/settings.json`](claude/settings.json) | Yes | Base user settings: preferences, default model, plugin marketplaces, notification hooks |
+| `~/.claude/settings.local.json` | No | Machine- or employer-specific overrides (provider, AWS profile, model allowlist) |
+| `~/.claude/settings.json` | No | **Generated** from the two above on every `claude` launch. Don't edit it directly |
+| [`claude/CLAUDE.md`](claude/CLAUDE.md) | Yes | Global instructions, symlinked to `~/.claude/CLAUDE.md` |
+| `~/.claude/CLAUDE.local.md` | No | Optional per-machine instructions, imported at the end of `CLAUDE.md` |
+| [`claude/bin/`](claude/bin) | Yes | Hook scripts, each symlinked into `~/.claude/bin/` |
+
+[`bin/claude`](bin/claude) runs [`bin/claude-settings`](bin/claude-settings) to regenerate `~/.claude/settings.json`, then starts the real CLI. `~/.dotfiles/bin` is first in `PATH`, so the wrapper runs whenever you type `claude`. VS Code runs the same wrapper via `claudeCode.claudeProcessWrapper` (see [First Time Setup](#first-time-setup)).
+
+How the merge works:
+
+- Objects merge recursively, arrays are combined without duplicates, and local values win over base values.
+- The result is a normal user-level settings file, so project `.claude/settings.json` and `.claude/settings.local.json` still take precedence over it.
+- Changes Claude writes to `~/.claude/settings.json` (e.g. via `/permissions`) are backed up to `~/.claude/backups/` with a warning, then overwritten. Move them into the base or local file to keep them.
+- `model` and `effortLevel` are the exception: `/model` and `/effort` rewrite them on every switch, so they're kept as-is. The real defaults are pinned with `env.ANTHROPIC_MODEL` and `env.CLAUDE_CODE_EFFORT_LEVEL` in the base file, which take precedence over the saved fields on every launch.
+
+Running `dotfiles` creates the symlinks and generates the settings file. To regenerate without launching Claude, run `claude-settings`.
+
 ## Local/private
 
 Any private and custom Bash commands and configuration should be placed in a
@@ -211,6 +241,7 @@ they will be sourced for inclusion in `.zshrc`.
 
 - `~/.zshrc.before`: Sourced **before** `oh-my-zsh.sh` is loaded, therefore allowing you to effect what happens when `oh-my-zsh.sh` runs, without changing any tracked files. Some examples would be the `ZSH_THEME` or specific Oh My Zsh plugin configurations.
 - `~/.zshrc.after`: Sourced **after**  `oh-my-zsh.sh` is loaded. You can override anything that was set by `oh-my-zsh.sh`.
+- `~/.claude/settings.local.json` and `~/.claude/CLAUDE.local.md`: the Claude Code equivalents. See [Claude Code](#claude-code).
 
 Here is an example `~/.zshrc.before`:
 
