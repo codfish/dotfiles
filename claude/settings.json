@@ -76,6 +76,12 @@
         "source": "github",
         "repo": "DietrichGebert/ponytail"
       }
+    },
+    "claude-plugins-official": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-plugins-official"
+      }
     }
   },
   "alwaysThinkingEnabled": true,
@@ -92,5 +98,8 @@
   "showThinkingSummaries": true,
   "skipDangerousModePermissionPrompt": true,
   "preferredNotifChannel": "ghostty",
-  "switchModelsOnFlag": false
+  "switchModelsOnFlag": false,
+  "enabledPlugins": {
+    "mattpocock-skills@claude-plugins-official": true
+  }
 }
