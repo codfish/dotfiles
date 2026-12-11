@@ -8,10 +8,6 @@
     "CLAUDE_CODE_EFFORT_LEVEL": "medium"
   },
   "permissions": {
-    "deny": [
-      "Workflow",
-      "ScheduleWakeup"
-    ],
     "defaultMode": "plan"
   },
   "hooks": {
@@ -100,6 +96,7 @@
   "preferredNotifChannel": "ghostty",
   "switchModelsOnFlag": false,
   "enabledPlugins": {
-    "mattpocock-skills@claude-plugins-official": true
+    "mattpocock-skills@claude-plugins-official": true,
+    "ponytail@ponytail": true
   }
 }
